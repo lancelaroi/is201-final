@@ -1,0 +1,441 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tennis Scorekeeper</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #f5f5eb;
+        color: #174d35;
+        margin: 0;
+        text-align: center;
+    }
+
+    header {
+        background: #174d35;
+        color: white;
+        padding: 30px 15px;
+    }
+
+    header a {
+        color: white;
+    }
+
+    .container {
+        max-width: 800px;
+        margin: 30px auto;
+        padding: 20px;
+    }
+
+    .settings {
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        margin-bottom: 20px;
+    }
+
+    input, select {
+        padding: 10px;
+        margin: 5px;
+        border: 1px solid #aaa;
+        border-radius: 6px;
+        font-size: 16px;
+        max-width: 85%;
+    }
+
+    .scoreboard {
+        background: #103b28;
+        color: white;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 5px 15px #0002;
+        overflow-x: auto;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    th, td {
+        padding: 15px 8px;
+        border-bottom: 1px solid #ffffff33;
+    }
+
+    td {
+        font-size: 24px;
+        font-weight: bold;
+    }
+
+    .points {
+        color: #d9ef72;
+        font-size: 32px;
+    }
+
+    button {
+        background: #174d35;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        padding: 15px 20px;
+        margin: 8px;
+        font-size: 16px;
+        cursor: pointer;
+    }
+
+    button:hover {
+        background: #28764f;
+    }
+
+    button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .secondary {
+        background: #66756c;
+    }
+
+    .reset {
+        background: #a33d3d;
+    }
+
+    #status {
+        font-size: 22px;
+        font-weight: bold;
+        margin: 25px 0;
+    }
+
+    .instructions {
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        text-align: left;
+        line-height: 1.6;
+        margin-top: 25px;
+    }
+
+    #history {
+        line-height: 1.8;
+    }
+
+    footer {
+        padding: 25px;
+        color: #66756c;
+    }
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>🎾 Tennis Scorekeeper</h1>
+    <p>Your personal courtside scoreboard</p>
+    <a href="scratch.html">Back to Tennis Page</a>
+</header>
+
+<div class="container">
+
+    <div class="settings">
+        <h2>Match Setup</h2>
+
+        <input id="name1" value="Player 1"
+               aria-label="Player one name">
+
+        <input id="name2" value="Player 2"
+               aria-label="Player two name">
+
+        <br>
+
+        <label for="format">Match format:</label>
+
+        <select id="format">
+            <option value="3">Best of 3 Sets</option>
+            <option value="5">Best of 5 Sets</option>
+        </select>
+
+        <button onclick="startMatch()">Start New Match</button>
+    </div>
+
+    <div class="scoreboard">
+        <table>
+            <thead>
+                <tr>
+                    <th>Player</th>
+                    <th>Sets</th>
+                    <th>Games</th>
+                    <th>Points</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td id="player1">Player 1</td>
+                    <td id="sets1">0</td>
+                    <td id="games1">0</td>
+                    <td id="points1" class="points">0</td>
+                </tr>
+                <tr>
+                    <td id="player2">Player 2</td>
+                    <td id="sets2">0</td>
+                    <td id="games2">0</td>
+                    <td id="points2" class="points">0</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p id="server">Serving: Player 1</p>
+    </div>
+
+    <div id="status">Ready to play!</div>
+
+    <button id="pointButton1" onclick="addPoint(0)">
+        Player 1 Wins Point
+    </button>
+
+    <button id="pointButton2" onclick="addPoint(1)">
+        Player 2 Wins Point
+    </button>
+
+    <br>
+
+    <button class="secondary" onclick="undoPoint()">
+        Undo Last Point
+    </button>
+
+    <button class="reset" onclick="resetMatch()">
+        Reset Match
+    </button>
+
+    <div class="instructions">
+        <h2>Completed Sets</h2>
+        <div id="history">No completed sets yet.</div>
+    </div>
+
+    <div class="instructions">
+        <h2>How to Use</h2>
+        <ol>
+            <li>Enter both players' names.</li>
+            <li>Choose your match format.</li>
+            <li>Click Start New Match.</li>
+            <li>Click the button for whoever wins each point.</li>
+        </ol>
+        <p>The app automatically tracks points, deuce,
+        advantage, games, sets, tiebreaks, and the winner.</p>
+        <p>Use Undo if you accidentally award a point
+        to the wrong player.</p>
+    </div>
+
+</div>
+
+<footer>
+    Created by Lance Zuleta in collaboration with AI |
+    IS 201 Final Project
+</footer>
+
+<script>
+let names = ["Player 1", "Player 2"];
+let setsNeeded = 2;
+let state;
+let undoHistory = [];
+
+function initialize() {
+    state = {
+        points: [0, 0],
+        games: [0, 0],
+        sets: [0, 0],
+        server: 0,
+        tiebreak: false,
+        tieServer: 0,
+        winner: null,
+        completedSets: []
+    };
+
+    undoHistory = [];
+    render();
+}
+
+function startMatch() {
+    names = [
+        document.getElementById("name1").value.trim() || "Player 1",
+        document.getElementById("name2").value.trim() || "Player 2"
+    ];
+
+    setsNeeded = Math.ceil(
+        Number(document.getElementById("format").value) / 2
+    );
+
+    initialize();
+}
+
+function addPoint(player) {
+    if (state.winner !== null) return;
+
+    undoHistory.push(JSON.stringify(state));
+
+    let opponent = 1 - player;
+
+    state.points[player]++;
+
+    if (state.tiebreak) {
+        if (state.points[player] >= 7 &&
+            state.points[player] - state.points[opponent] >= 2) {
+
+            state.games[player]++;
+            state.server = 1 - state.tieServer;
+            winSet(player);
+
+        } else {
+            let total = state.points[0] + state.points[1];
+
+            state.server =
+                Math.floor((total + 1) / 2) % 2 === 0
+                ? state.tieServer
+                : 1 - state.tieServer;
+        }
+
+    } else if (
+        state.points[player] >= 4 &&
+        state.points[player] - state.points[opponent] >= 2
+    ) {
+        winGame(player);
+    }
+
+    render();
+}
+
+function winGame(player) {
+    state.games[player]++;
+    state.points = [0, 0];
+    state.server = 1 - state.server;
+
+    let opponent = 1 - player;
+
+    if (state.games[player] >= 6 &&
+        state.games[player] - state.games[opponent] >= 2) {
+
+        winSet(player);
+
+    } else if (
+        state.games[0] === 6 &&
+        state.games[1] === 6
+    ) {
+        state.tiebreak = true;
+        state.tieServer = state.server;
+    }
+}
+
+function winSet(player) {
+    state.completedSets.push(
+        state.games[0] + " - " + state.games[1]
+    );
+
+    state.sets[player]++;
+    state.games = [0, 0];
+    state.points = [0, 0];
+    state.tiebreak = false;
+
+    if (state.sets[player] >= setsNeeded) {
+        state.winner = player;
+    }
+}
+
+function displayPoint(player) {
+    let p = state.points[player];
+    let other = state.points[1 - player];
+
+    if (state.tiebreak) return p;
+
+    if (p >= 3 && other >= 3) {
+        return p > other ? "AD" : "40";
+    }
+
+    return [0, 15, 30, 40][Math.min(p, 3)];
+}
+
+function undoPoint() {
+    if (undoHistory.length > 0) {
+        state = JSON.parse(undoHistory.pop());
+        render();
+    }
+}
+
+function resetMatch() {
+    if (confirm("Are you sure you want to reset the match?")) {
+        initialize();
+    }
+}
+
+function render() {
+    for (let i = 0; i < 2; i++) {
+        let n = i + 1;
+
+        document.getElementById("player" + n).textContent =
+            names[i];
+
+        document.getElementById("sets" + n).textContent =
+            state.sets[i];
+
+        document.getElementById("games" + n).textContent =
+            state.games[i];
+
+        document.getElementById("points" + n).textContent =
+            displayPoint(i);
+
+        let button = document.getElementById("pointButton" + n);
+
+        button.textContent = names[i] + " Wins Point";
+        button.disabled = state.winner !== null;
+    }
+
+    document.getElementById("server").textContent =
+        state.winner !== null
+        ? "Match Complete"
+        : "🎾 Serving: " + names[state.server];
+
+    let message = "Match in Progress";
+
+    if (state.winner !== null) {
+        message = "🏆 " + names[state.winner] + " Wins!";
+    } else if (state.tiebreak) {
+        message = "Tiebreak!";
+    } else if (
+        state.points[0] >= 3 &&
+        state.points[0] === state.points[1]
+    ) {
+        message = "Deuce!";
+    } else if (
+        state.points[0] >= 3 &&
+        state.points[1] >= 3
+    ) {
+        message = "Advantage " +
+            names[state.points[0] > state.points[1] ? 0 : 1];
+    } else if (
+        state.points[0] === 0 &&
+        state.points[1] === 0 &&
+        state.games[0] === 0 &&
+        state.games[1] === 0 &&
+        state.sets[0] === 0 &&
+        state.sets[1] === 0
+    ) {
+        message = "Ready to play!";
+    }
+
+    document.getElementById("status").textContent = message;
+
+    document.getElementById("history").textContent =
+        state.completedSets.length
+        ? state.completedSets.map(
+            (score, i) => "Set " + (i + 1) + ": " + score
+          ).join(" | ")
+        : "No completed sets yet.";
+}
+
+initialize();
+</script>
+
+</body>
+</html>
